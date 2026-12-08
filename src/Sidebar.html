@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MeetScribe - Meeting Minutes Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Google Sans', sans-serif; font-size: 14px; line-height: 1.5; color: #202124; background-color: #ffffff; }
+        .container { padding: 16px; max-width: 100%; }
+        .header { text-align: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #e8eaed; }
+        .header h1 { font-size: 20px; font-weight: 500; color: #1a73e8; margin-bottom: 4px; }
+        .header p { font-size: 12px; color: #5f6368; }
+        .tabs { display: flex; border-bottom: 1px solid #e8eaed; margin-bottom: 20px; overflow-x: auto; }
+        .tab { flex: 1; padding: 12px 8px; text-align: center; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; font-weight: 500; font-size: 11px; white-space: nowrap; min-width: 60px; }
+        .tab:hover { background-color: #f8f9fa; }
+        .tab.active { color: #1a73e8; border-bottom-color: #1a73e8; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-weight: 500; margin-bottom: 6px; font-size: 13px; color: #3c4043; }
+        .form-input, .form-select, .form-textarea { width: 100%; padding: 8px 12px; border: 1px solid #dadce0; border-radius: 4px; font-size: 13px; transition: border-color 0.2s; font-family: inherit; }
+        .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2); }
+        .form-textarea { resize: vertical; min-height: 80px; }
+        .input-group { display: flex; gap: 8px; }
+        .input-group .form-input { flex: 1; }
+        .btn { padding: 8px 16px; border: none; border-radius: 4px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background-color: #1a73e8; color: white; }
+        .btn-primary:hover { background-color: #1557b0; }
+        .btn-secondary { background-color: #f8f9fa; color: #3c4043; border: 1px solid #dadce0; }
+        .btn-secondary:hover { background-color: #e8f0fe; }
+        .btn-success { background-color: #34a853; color: white; }
+        .btn-success:hover { background-color: #2d9643; }
+        .btn-warning { background-color: #fbbc04; color: #202124; }
+        .btn-warning:hover { background-color: #f9ab00; }
+        .btn-danger { background-color: #ea4335; color: white; }
+        .btn-danger:hover { background-color: #d33b2c; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-full { width: 100%; justify-content: center; }
+        .btn-small { padding: 6px 12px; font-size: 12px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+        .stat-card { background-color: #f8f9fa; border-radius: 8px; padding: 12px; text-align: center; border: 1px solid #e8eaed; }
+        .stat-number { font-size: 20px; font-weight: 600; color: #1a73e8; margin-bottom: 4px; }
+        .stat-label { font-size: 12px; color: #5f6368; }
+        .action-item { border: 1px solid #e8eaed; border-radius: 6px; padding: 12px; margin-bottom: 8px; background-color: #ffffff; }
+        .action-task { font-weight: 500; margin-bottom: 4px; }
+        .action-details { font-size: 12px; color: #5f6368; }
+        .action-status { display: inline-block; padding: 2px 6px; border-radius: 12px; font-size: 10px; font-weight: 500; margin-left: 8px; }
+        .status-not-started { background-color: #fce8e6; color: #d93025; }
+        .status-in-progress { background-color: #fef7e0; color: #ea8600; }
+        .status-completed { background-color: #e6f4ea; color: #137333; }
+        .status-overdue { background-color: #fce8e6; color: #d93025; }
+        .priority-high { border-left: 4px solid #ea4335; }
+        .priority-medium { border-left: 4px solid #fbbc04; }
+        .priority-low { border-left: 4px solid #34a853; }
+        .meeting-info-card { background-color: #f8f9fa; border-radius: 6px; padding: 12px; margin-bottom: 16px; border: 1px solid #e8eaed; }
+        .meeting-title { font-weight: 600; font-size: 14px; margin-bottom: 8px; color: #202124; }
+        .meeting-details { font-size: 12px; color: #5f6368; }
+        .meeting-detail { margin-bottom: 4px; }
+        .calendar-event { border: 1px solid #e8eaed; border-radius: 6px; padding: 12px; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; }
+        .calendar-event:hover { border-color: #1a73e8; background-color: #f8f9fa; }
+        .calendar-event.selected { border-color: #1a73e8; background-color: #e8f0fe; }
+        .event-title { font-weight: 500; margin-bottom: 4px; }
+        .event-time { font-size: 12px; color: #5f6368; margin-bottom: 4px; }
+        .event-attendees { font-size: 12px; color: #5f6368; }
+        .template-status { padding: 12px; border-radius: 6px; margin-bottom: 16px; text-align: center; }
+        .template-ready { background-color: #e6f4ea; color: #137333; }
+        .template-needed { background-color: #fef7e0; color: #ea8600; }
+        .progress-indicator { display: flex; align-items: center; gap: 8px; padding: 12px; background-color: #f8f9fa; border-radius: 6px; margin-bottom: 16px; }
+        .progress-step { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; }
+        .step-completed { background-color: #34a853; color: white; }
+        .step-current { background-color: #1a73e8; color: white; }
+        .step-pending { background-color: #dadce0; color: #5f6368; }
+        .step-label { font-size: 12px; color: #5f6368; margin-left: 8px; }
+        .generated-doc { background-color: #e8f0fe; border: 1px solid #1a73e8; border-radius: 6px; padding: 12px; margin-bottom: 16px; }
+        .doc-title { font-weight: 500; color: #1a73e8; margin-bottom: 4px; }
+        .doc-actions { display: flex; gap: 8px; margin-top: 8px; }
+        .hidden { display: none !important; }
+        .success { background-color: #e6f4ea; color: #137333; padding: 8px 12px; border-radius: 4px; font-size: 12px; margin-bottom: 12px; }
+        .error { background-color: #fce8e6; color: #d93025; padding: 8px 12px; border-radius: 4px; font-size: 12px; margin-bottom: 12px; }
+        .warning { background-color: #fef7e0; color: #ea8600; padding: 8px 12px; border-radius: 4px; font-size: 12px; margin-bottom: 12px; }
+        .help-text { font-size: 12px; color: #5f6368; margin-top: 4px; }
+        .loading { text-align: center; padding: 20px; color: #5f6368; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="material-icons" style="vertical-align: middle; margin-right: 8px;">description</i>MeetScribe</h1>
+            <p>Meeting Minutes Generator</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('setup')">Setup</div>
+            <div class="tab" onclick="switchTab('generate')">Generate</div>
+            <div class="tab" onclick="switchTab('actions')">Actions</div>
+            <div class="tab" onclick="switchTab('calendar')">Calendar</div>
+            <div class="tab" onclick="switchTab('email')">Email</div>
+            <div class="tab" onclick="switchTab('settings')">Settings</div>
+        </div>
+
+        <!-- Setup Tab -->
+        <div id="setup-tab" class="tab-content active">
+            <div class="template-status template-needed" id="template-status">
+                <strong>Template Setup Required</strong><br>
+                <span>Set up the meeting template in your sheet to get started</span>
+            </div>
+
+            <div class="form-group">
+                <button class="btn btn-primary btn-full" onclick="setupTemplate()">
+                    <i class="material-icons">table_chart</i>
+                    Setup Meeting Template
+                </button>
+                <div class="help-text">This will create a structured template in your current sheet for capturing meeting data</div>
+            </div>
+
+            <div class="form-group">
+                <button class="btn btn-secondary btn-full" onclick="checkTemplateStatus()">
+                    <i class="material-icons">check_circle</i>
+                    Check Template Status
+                </button>
+            </div>
+
+            <div id="template-guide" class="hidden">
+                <div class="form-label">Template Sections:</div>
+                <div style="font-size: 12px; color: #5f6368; line-height: 1.6;">
+                    <strong>Meeting Information:</strong> Title, date, time, location<br>
+                    <strong>Attendees:</strong> Names and email addresses<br>
+                    <strong>Agenda Items:</strong> Topics and presenters<br>
+                    <strong>Discussion Points:</strong> Key points and notes<br>
+                    <strong>Decisions Made:</strong> Important decisions<br>
+                    <strong>Action Items:</strong> Tasks with assignments and due dates<br>
+                    <strong>Next Meeting:</strong> Future meeting planning
+                </div>
+            </div>
+        </div>
+
+        <!-- Generate Tab -->
+        <div id="generate-tab" class="tab-content">
+            <div class="progress-indicator">
+                <div class="progress-step step-completed">1</div>
+                <span class="step-label">Data Ready</span>
+                <div class="progress-step step-current" id="generate-step">2</div>
+                <span class="step-label">Generate</span>
+                <div class="progress-step step-pending">3</div>
+                <span class="step-label">Share</span>
+            </div>
+
+            <div class="meeting-info-card" id="meeting-preview">
+                <div class="meeting-title">Meeting Preview</div>
+                <div class="meeting-details">
+                    <div id="preview-content">Fill in your meeting template to see preview</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <button class="btn btn-success btn-full" onclick="generateMinutes()" id="generate-btn">
+                    <i class="material-icons">description</i>
+                    Generate Meeting Minutes
+                </button>
+                <div class="help-text">This will create a Google Docs document with your meeting minutes</div>
+            </div>
+
+            <div id="generated-document" class="hidden">
+                <div class="generated-doc">
+                    <div class="doc-title" id="doc-title">Meeting Minutes Generated</div>
+                    <div style="font-size: 12px; color: #5f6368;" id="doc-details">Document created successfully</div>
+                    <div class="doc-actions">
+                        <button class="btn btn-small btn-primary" onclick="openDocument()">
+                            <i class="material-icons">open_in_new</i>
+                            Open Document
+                        </button>
+                        <button class="btn btn-small btn-secondary" onclick="shareDocument()">
+                            <i class="material-icons">share</i>
+                            Share
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions Tab -->
+        <div id="actions-tab" class="tab-content">
+            <div class="form-group">
+                <button class="btn btn-primary btn-full" onclick="extractActionItems()">
+                    <i class="material-icons">task_alt</i>
+                    Extract Action Items
+                </button>
+                <div class="help-text">Extract action items from meeting data and add to tracking sheet</div>
+            </div>
+
+            <div class="form-group">
+                <button class="btn btn-secondary btn-full" onclick="loadActionItemsSummary()">
+                    <i class="material-icons">analytics</i>
+                    View Action Items Summary
+                </button>
+            </div>
+
+            <div id="action-items-summary" class="hidden">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="total-actions">0</div>
+                        <div class="stat-label">Total Items</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="completed-actions">0</div>
+                        <div class="stat-label">Completed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="overdue-actions">0</div>
+                        <div class="stat-label">Overdue</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="in-progress-actions">0</div>
+                        <div class="stat-label">In Progress</div>
+                    </div>
+                </div>
+
+                <div class="form-label">Action Items by Priority</div>
+                <div id="priority-breakdown"></div>
+
+                <div class="form-label" style="margin-top: 16px;">Action Items by Assignee</div>
+                <div id="assignee-breakdown"></div>
+            </div>
+
+            <div id="recent-action-items">
+                <div class="form-label">Recent Action Items</div>
+                <div id="action-items-list">
+                    <div class="loading">Loading action items...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calendar Tab -->
+        <div id="calendar-tab" class="tab-content">
+            <div class="form-group">
+                <label class="form-label">Google Calendar Event ID:</label>
+                <input type="text" class="form-input" id="calendar-event-id" placeholder="Enter event ID from calendar URL">
+                <div class="help-text">Copy the event ID from your Google Calendar event URL</div>
+            </div>
+
+            <div class="form-group">
+                <button class="btn btn-primary btn-full" onclick="importFromCalendar()">
+                    <i class="material-icons">event</i>
+                    Import Meeting Details
+                </button>
+            </div>
+
+            <div id="calendar-import-preview" class="hidden">
+                <div class="meeting-info-card">
+                    <div class="meeting-title" id="calendar-meeting-title">Imported Meeting</div>
+                    <div class="meeting-details" id="calendar-meeting-details">
+                        <div class="meeting-detail"><strong>Date:</strong> <span id="calendar-date"></span></div>
+                        <div class="meeting-detail"><strong>Time:</strong> <span id="calendar-time"></span></div>
+                        <div class="meeting-detail"><strong>Location:</strong> <span id="calendar-location"></span></div>
+                        <div class="meeting-detail"><strong>Attendees:</strong> <span id="calendar-attendees"></span></div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <button class="btn btn-success btn-full" onclick="applyCalendarImport()">
+                        <i class="material-icons">check</i>
+                        Apply to Meeting Template
+                    </button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="auto-import-calendar" checked>
+                    Auto-import meeting details when available
+                </label>
+            </div>
+        </div>
+
+        <!-- Email Tab -->
+        <div id="email-tab" class="tab-content">
+            <div class="form-group">
+                <label class="form-label">Email Subject:</label>
+                <input type="text" class="form-input" id="email-subject" placeholder="Meeting Minutes: {meetingTitle} - {meetingDate}">
+                <div class="help-text">Use {meetingTitle} and {meetingDate} for dynamic content</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Email Body:</label>
+                <textarea class="form-textarea" id="email-body" placeholder="Dear Team,&#10;&#10;Please find attached the meeting minutes..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Recipients:</label>
+                <div id="email-recipients-preview">
+                    <div class="loading">Load meeting data to see attendees</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="attach-document">
+                    Attach meeting minutes document
+                </label>
+            </div>
+
+            <div class="form-group">
+                <button class="btn btn-success btn-full" onclick="sendMeetingMinutes()" id="email-send-btn">
+                    <i class="material-icons">send</i>
+                    Send Meeting Minutes
+                </button>
+            </div>
+
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="auto-email-minutes">
+                    Automatically email minutes after generation
+                </label>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings-tab" class="tab-content">
+            <div class="form-group">
+                <label class="form-label">Default Email Subject Template:</label>
+                <input type="text" class="form-input" id="default-email-subject" placeholder="Meeting Minutes: {meetingTitle} - {meetingDate}">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Document Template Style:</label>
+                <select class="form-select" id="document-template">
+                    <option value="default">Default Professional</option>
+                    <option value="minimal">Minimal Clean</option>
+                    <option value="detailed">Detailed Comprehensive</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Timezone:</label>
+                <select class="form-select" id="timezone">
+                    <option value="America/New_York">Eastern Time</option>
+                    <option value="America/Chicago">Central Time</option>
+                    <option value="America/Denver">Mountain Time</option>
+                    <option value="America/Los_Angeles">Pacific Time</option>
+                    <option value="UTC">UTC</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="calendar-integration-enabled" checked>
+                    Enable Google Calendar integration
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="action-item-reminders" checked>
+                    Send action item reminders
+                </label>
+            </div>
+
+            <div class="form-group">
+                <button class="btn btn-success btn-full" onclick="saveSettings()">
+                    <i class="material-icons">save</i>
+                    Save Settings
+                </button>
+            </div>
+
+            <div class="form-group">
+                <button class="btn btn-secondary btn-full" onclick="resetToDefaults()">
+                    <i class="material-icons">restore</i>
+                    Reset to Defaults
+                </button>
+            </div>
+        </div>
+
+        <div id="status-message"></div>
+    </div>
+
+    <script>
+        let currentMeetingData = null;
+        let generatedDocumentUrl = '';
+        let generatedDocumentId = '';
+        let calendarImportData = null;
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+
+            if (tabName === 'generate') {
+                previewMeetingData();
+            } else if (tabName === 'actions') {
+                loadActionItemsSummary();
+            } else if (tabName === 'email') {
+                loadEmailRecipients();
+            } else if (tabName === 'settings') {
+                loadSettings();
+            }
+        }
+
+        function setupTemplate() {
+            document.getElementById('template-status').innerHTML = 
+                '<strong>Setting up template...</strong><br><span>Please wait while we create your meeting template</span>';
+
+            google.script.run
+                .withSuccessHandler((result) => {
+                    if (result.success) {
+                        showMessage(result.message, 'success');
+                        updateTemplateStatus('ready');
+                        document.getElementById('template-guide').classList.remove('hidden');
+                    } else {
+                        showMessage('Template setup failed: ' + result.error, 'error');
+                        updateTemplateStatus('needed');
+                    }
+                })
+                .withFailureHandler(onError)
+                .setupMeetingTemplate();
+        }
+
+        function checkTemplateStatus() {
+            google.script.run
+                .withSuccessHandler((result) => {
+                    if (result.success && result.data) {
+                        updateTemplateStatus('ready');
+                        currentMeetingData = result.data;
+                        showMessage('Template is ready and contains meeting data', 'success');
+                    } else {
+                        updateTemplateStatus('needed');
+                        showMessage('Template needs to be set up', 'warning');
+                    }
+                })
+                .withFailureHandler(onError)
+                .parseMeetingData();
+        }
+
+        function updateTemplateStatus(status) {
+            const statusDiv = document.getElementById('template-status');
+            if (status === 'ready') {
+                statusDiv.className = 'template-status template-ready';
+                statusDiv.innerHTML = '<strong>Template Ready</strong><br><span>Your meeting template is set up and ready to use</span>';
+            } else {
+                statusDiv.className = 'template-status template-needed';
+                statusDiv.innerHTML = '<strong>Template Setup Required</strong><br><span>Set up the meeting template in your sheet to get started</span>';
+            }
+        }
+
+        function previewMeetingData() {
+            google.script.run
+                .withSuccessHandler((result) => {
+                    if (result.success && result.data) {
+                        currentMeetingData = result.data;
+                        displayMeetingPreview(result.data);
+                    } else {
+                        document.getElementById('preview-content').textContent = 'No meeting data found - please fill in your template';
+                    }
+                })
+                .withFailureHandler(onError)
+                .parseMeetingData();
+        }
+
+        function displayMeetingPreview(data) {
+            const previewDiv = document.getElementById('preview-content');
+            let previewHtml = '';
+            
+            if (data.meetingInfo['Meeting Title']) {
+                previewHtml += `<div class="meeting-detail"><strong>Title:</strong> ${data.meetingInfo['Meeting Title']}</div>`;
+            }
+            if (data.meetingInfo['Date']) {
+                previewHtml += `<div class="meeting-detail"><strong>Date:</strong> ${data.meetingInfo['Date']}</div>`;
+            }
+            if (data.attendees.length > 0) {
+                previewHtml += `<div class="meeting-detail"><strong>Attendees:</strong> ${data.attendees.length} people</div>`;
+            }
+            if (data.agendaItems.length > 0) {
+                previewHtml += `<div class="meeting-detail"><strong>Agenda Items:</strong> ${data.agendaItems.length} topics</div>`;
+            }
+            if (data.actionItems.length > 0) {
+                previewHtml += `<div class="meeting-detail"><strong>Action Items:</strong> ${data.actionItems.length} tasks</div>`;
+            }
+            
+            previewDiv.innerHTML = previewHtml || 'Fill in your meeting template to see preview';
+        }
+
+        function generateMinutes() {
+            if (!currentMeetingData) {
+                showMessage('Please check your meeting data first', 'error');
+                return;
+            }
+
+            document.getElementById('generate-btn').disabled = true;
+            document.getElementById('generate-btn').innerHTML = '<i class="material-icons">hourglass_empty</i>Generating...';
+
+            google.script.run
+                .withSuccessHandler((result) => {
+                    document.getElementById('generate-btn').disabled = false;
+                    document.getElementById('generate-btn').innerHTML = '<i class="material-icons">description</i>Generate Meeting Minutes';
+                    
+                    if (result.success) {
+                        generatedDocumentUrl = result.documentUrl;
+                        generatedDocumentId = result.documentId;
+                        
+                        document.getElementById('doc-title').textContent = result.documentName;
+                        document.getElementById('doc-details').textContent = 'Document created successfully';
+                        document.getElementById('generated-document').classList.remove('hidden');
+                        
+                        updateProgressStep(3, 'completed');
+                        showMessage(result.message, 'success');
+                        
+                        if (document.getElementById('auto-email-minutes').checked) {
+                            sendMeetingMinutes();
+                        }
+                    } else {
+                        showMessage('Generation failed: ' + result.error, 'error');
+                    }
+                })
+                .withFailureHandler((error) => {
+                    document.getElementById('generate-btn').disabled = false;
+                    document.getElementById('generate-btn').innerHTML = '<i class="material-icons">description</i>Generate Meeting Minutes';
+                    onError(error);
+                })
+                .generateMeetingMinutes();
+        }
+
+        function updateProgressStep(stepNumber, status) {
+            const step = document.getElementById('generate-step');
+            if (stepNumber === 2) {
+                step.className = `progress-step step-${status}`;
+            }
+        }
+
+        function openDocument() {
+            if (generatedDocumentUrl) {
+                window.open(generatedDocumentUrl, '_blank');
+            }
+        }
+
+        function shareDocument() {
+            if (generatedDocumentUrl) {
+                navigator.clipboard.writeText(generatedDocumentUrl).then(() => {
+                    showMessage('Document link copied to clipboard', 'success');
+                });
+            }
+        }
+
+        function extractActionItems() {
+            google.script.run
+                .withSuccessHandler((result) => {
+                    if (result.success) {
+                        showMessage(result.message, 'success');
+                        loadActionItemsSummary();
+                    } else {
+                        showMessage('Extraction failed: ' + result.error, 'error');
+                    }
+                })
+                .withFailureHandler(onError)
+                .extractActionItems();
+        }
+
+        function loadActionItemsSummary() {
+            google.script.run
+                .withSuccessHandler((result) => {
+                    if (result.success) {
+                        displayActionItemsSummary(result.summary);
+                        document.getElementById('action-items-summary').classList.remove('hidden');
+                    } else {
+                        document.getElementById('action-items-list').innerHTML = '<div class="loading">No action items found</div>';
+                    }
+                })
+                .withFailureHandler(onError)
+                .getActionItemsSummary();
+        }
+
+        function displayActionItemsSummary(summary) {
+            document.getElementById('total-actions').textContent = summary.total;
+            document.getElementById('completed-actions').textContent = summary.completed;
+            document.getElementById('overdue-actions').textContent = summary.overdue;
+            document.getElementById('in-progress-actions').textContent = summary.inProgress;
+
+            const priorityDiv = document.getElementById('priority-breakdown');
+            let priorityHtml = '';
+            Object.keys(summary.byPriority).forEach(priority => {
+                const count = summary.byPriority[priority];
+                priorityHtml += `<div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                    <span>${priority}</span><span><strong>${count}</strong></span></div>`;
+            });
+            priorityDiv.innerHTML = priorityHtml;
+
+            const assigneeDiv = document.getElementById('assignee-breakdown');
+            let assigneeHtml = '';
+            Object.keys(summary.byAssignee).forEach(assignee => {
+                const count = summary.byAssignee[assignee];
+                assigneeHtml += `<div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                    <span>${assignee}</span><span><strong>${count}</strong></span></div>`;
+            });
+            assigneeDiv.innerHTML = assigneeHtml;
+        }
+
+        function importFromCalendar() {
+            const eventId = document.getElementById('calendar-event-id').value.trim();
+            if (!eventId) {
+                showMessage('Please enter a calendar event ID', 'error');
+                return;
+            }
+
+            google.script.run
+                .withSuccessHandler((result) => {
+                    if (result.success) {
+                        calendarImportData = result;
+                        displayCalendarImport(result);
+                        document.getElementById('calendar-import-preview').classList.remove('hidden');
+                        showMessage(result.message, 'success');
+                    } else {
+                        showMessage('Calendar import failed: ' + result.error, 'error');
+                    }
+                })
+                .withFailureHandler(onError)
+                .importFromCalendar(eventId);
+        }
+
+        function displayCalendarImport(data) {
+            document.getElementById('calendar-meeting-title').textContent = data.meetingInfo['Meeting Title'] || 'Imported Meeting';
+            document.getElementById('calendar-date').textContent = data.meetingInfo['Date'] || '';
+            document.getElementById('calendar-time').textContent = `${data.meetingInfo['Start Time'] || ''} - ${data.meetingInfo['End Time'] || ''}`;
+            document.getElementById('calendar-location').textContent = data.meetingInfo['Location/Platform'] || '';
+            document.getElementById('calendar-attendees').textContent = data.attendees.map(a => a.name).join(', ');
+        }
+
+        function applyCalendarImport() {
+            if (!calendarImportData) {
+                showMessage('No calendar data to apply', 'error');
+                return;
+            }
+            
+            showMessage('Calendar data would be applied to your meeting template', 'success');
+            switchTab('setup');
+        }
+
+        function loadEmailRecipients() {
+            if (currentMeetingData && currentMeetingData.attendees) {
+                const recipientsDiv = document.getElementById('email-recipients-preview');
+                let recipientsHtml = '';
+                
+                currentMeetingData.attendees.forEach(attendee => {
+                    recipientsHtml += `<div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                        <span>${attendee.name}</span><span>${attendee.email}</span></div>`;
+                });
+                
+                recipientsDiv.innerHTML = recipientsHtml || '<div class="loading">No attendees found in meeting data</div>';
+            } else {
+                previewMeetingData();
+            }
+        }
+
+        function sendMeetingMinutes() {
+            if (!generatedDocumentId) {
+                showMessage('Please generate meeting minutes first', 'error');
+                return;
+            }
+
+            const emailConfig = {
+                subject: document.getElementById('email-subject').value || undefined,
+                body: document.getElementById('email-body').value || undefined
+            };
+
+            document.getElementById('email-send-btn').disabled = true;
+            document.getElementById('email-send-btn').innerHTML = '<i class="material-icons">hourglass_empty</i>Sending...';
+
+            google.script.run
+                .withSuccessHandler((result) => {
+                    document.getElementById('email-send-btn').disabled = false;
+                    document.getElementById('email-send-btn').innerHTML = '<i class="material-icons">send</i>Send Meeting Minutes';
+                    
+                    if (result.success) {
+                        showMessage(result.message, 'success');
+                    } else {
+                        showMessage('Email failed: ' + result.error, 'error');
+                    }
+                })
+                .withFailureHandler((error) => {
+                    document.getElementById('email-send-btn').disabled = false;
+                    document.getElementById('email-send-btn').innerHTML = '<i class="material-icons">send</i>Send Meeting Minutes';
+                    onError(error);
+                })
+                .emailMeetingMinutes(emailConfig);
+        }
+
+        function loadSettings() {
+            google.script.run
+                .withSuccessHandler((settings) => {
+                    document.getElementById('default-email-subject').value = settings.defaultEmailSubject;
+                    document.getElementById('document-template').value = settings.documentTemplate;
+                    document.getElementById('timezone').value = settings.timezone;
+                    document.getElementById('calendar-integration-enabled').checked = settings.calendarIntegration;
+                    document.getElementById('action-item-reminders').checked = settings.actionItemReminders;
+                    document.getElementById('auto-email-minutes').checked = settings.autoEmailMinutes;
+                })
+                .withFailureHandler(onError)
+                .getMeetScribeSettings();
+        }
+
+        function saveSettings() {
+            const settings = {
+                defaultEmailSubject: document.getElementById('default-email-subject').value,
+                documentTemplate: document.getElementById('document-template').value,
+                timezone: document.getElementById('timezone').value,
+                calendarIntegration: document.getElementById('calendar-integration-enabled').checked,
+                actionItemReminders: document.getElementById('action-item-reminders').checked,
+                autoEmailMinutes: document.getElementById('auto-email-minutes').checked
+            };
+
+            google.script.run
+                .withSuccessHandler((result) => {
+                    if (result.success) {
+                        showMessage(result.message, 'success');
+                    } else {
+                        showMessage('Settings save failed: ' + result.error, 'error');
+                    }
+                })
+                .withFailureHandler(onError)
+                .saveMeetScribeSettings(settings);
+        }
+
+        function resetToDefaults() {
+            if (confirm('Are you sure you want to reset all settings to defaults?')) {
+                const defaultSettings = {
+                    defaultEmailSubject: 'Meeting Minutes: {meetingTitle} - {meetingDate}',
+                    documentTemplate: 'default',
+                    timezone: 'America/New_York',
+                    calendarIntegration: true,
+                    actionItemReminders: true,
+                    autoEmailMinutes: false
+                };
+
+                google.script.run
+                    .withSuccessHandler((result) => {
+                        if (result.success) {
+                            showMessage('Settings reset to defaults', 'success');
+                            loadSettings();
+                        } else {
+                            showMessage('Reset failed: ' + result.error, 'error');
+                        }
+                    })
+                    .withFailureHandler(onError)
+                    .saveMeetScribeSettings(defaultSettings);
+            }
+        }
+
+        function showMessage(message, type) {
+            document.getElementById('status-message').innerHTML = `<div class="${type}">${message}</div>`;
+            setTimeout(() => document.getElementById('status-message').innerHTML = '', 5000);
+        }
+
+        function onError(error) {
+            showMessage('Error: ' + error.toString(), 'error');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            checkTemplateStatus();
+            loadSettings();
+        });
+    </script>
+</body>
+</html>
