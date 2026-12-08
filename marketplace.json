@@ -1,0 +1,78 @@
+{
+  "name": "MeetScribe",
+  "tagline": "Meeting minutes from Google Sheets to Docs, emailed with tracked action items",
+  "shortDescription": "Capture meetings in a structured sheet, generate the minutes as a Google Doc, email them to attendees, import details from Google Calendar and track action items.",
+  "description": "MeetScribe turns Google Sheets into a simple meeting notebook. Each meeting gets its own sheet with sections for the meeting details, attendees, agenda, discussion points, decisions, action items and the next meeting, with dropdowns for meeting type, priority and status.\n\nWith one click MeetScribe creates the minutes as a Google Doc: a title with the date, time and location, a heading per section, bulleted attendees, numbered agenda items and decisions, and an action item table. Empty sections are left out.\n\nSend the minutes to everyone in one email from your own account, with the document attached as a PDF and/or shared with the attendees. Write your own message or use the standard one, which lists the decisions, action items and the next meeting. Invalid addresses are flagged before anything is sent, and the latest document is reused until the meeting sheet changes.\n\nImport a meeting from Google Calendar by picking the day and the event: the title, date, times, location and guests are filled in, plus agenda topics from the event description.\n\nAction items are copied to a tracking sheet with readable IDs, owners, due dates, priority and status. The sidebar shows what is open and overdue and lets you update the status. Everything stays in your spreadsheet and your Google account.",
+  "category": "Office applications",
+  "features": [
+    "Meeting sheet template with sections for details, attendees, agenda, discussion, decisions, action items and next meeting",
+    "Minutes generated as a formatted Google Doc with headings, lists and an action item table",
+    "One email to all attendees with the minutes as a PDF and/or a shared Google Doc",
+    "Email subject and body placeholders and a standard summary message",
+    "Import meeting details and guests from Google Calendar",
+    "Agenda topics taken from the calendar event description",
+    "Action item tracker with IDs, due dates, priority, status and overdue detection",
+    "Status updates from the sidebar",
+    "Meeting log of generated, shared and emailed minutes",
+    "Never changes your existing sheets"
+  ],
+  "howToUse": [
+    "Open Extensions > MeetScribe > New Meeting Sheet and fill in the meeting.",
+    "Optionally open Calendar Integration, pick the day and event, and click Apply to Meeting Sheet.",
+    "Open Generate Minutes and click Generate Meeting Minutes to create the Google Doc.",
+    "Open Email Minutes, check the recipients and options, and click Send Meeting Minutes.",
+    "Open Track Action Items and click Extract Action Items, then update statuses from the list.",
+    "Set the default email subject and options in Settings."
+  ],
+  "scopes": [
+    {
+      "scope": "https://www.googleapis.com/auth/calendar",
+      "why": "Reads the events of the user's default calendar on the day they choose, so a meeting's title, time, location, guests and agenda can be imported. MeetScribe never creates, changes or deletes events."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/documents",
+      "why": "Creates the meeting minutes as a Google Doc, exports it as a PDF to attach to the email, and gives the attendees view access when the user asks."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/script.container.ui",
+      "why": "Shows the MeetScribe menu, the sidebar and the Help dialog inside Google Sheets."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/script.send_mail",
+      "why": "Sends the minutes email to the attendee addresses in the meeting sheet, from the user's account, when the user clicks Send (or after generating, if the user turned that on). It cannot read the user's mail."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/spreadsheets.currentonly",
+      "why": "Creates meeting sheets, reads the meeting data and keeps the Action Items and Meeting Log sheets. Only the spreadsheet in which the add-on is used."
+    }
+  ],
+  "dataUse": [
+    "MeetScribe reads the meeting sheets in the spreadsheet where it is used: meeting details, attendee names and email addresses, agenda, discussion points, decisions and action items.",
+    "When the user imports a meeting, it reads the events of the user's default Google Calendar on the chosen day (title, times, location, description and guest list).",
+    "Minutes documents are created in the user's Google Drive. They are shared with the attendees only when the user chooses to.",
+    "Emails are sent from the user's account only to the attendee addresses in the meeting sheet, when the user sends them or turns on automatic email.",
+    "Action items and a log of generated, shared and emailed minutes are kept in sheets in the spreadsheet; settings and the link to each meeting's latest document are stored in the spreadsheet's document properties.",
+    "No data is sent to any service outside Google."
+  ],
+  "externalServices": [],
+  "keywords": [
+    "meeting minutes",
+    "meeting notes",
+    "action items",
+    "minutes template",
+    "google docs",
+    "email minutes",
+    "google calendar",
+    "agenda",
+    "task tracking",
+    "project meetings"
+  ],
+  "screenshot": {
+    "open": "generateMinutesDialog",
+    "setup": [
+      {
+        "eval": "(function () { var ss = SpreadsheetApp.getActiveSpreadsheet(); var sheet = ss.getSheets().filter(function (s) { return sheetHead_(s).isMeeting; })[0] || ss.getSheetByName(setupMeetingTemplate().sheetName); var set = function (a1, value) { sheet.getRange(a1).setValue(value); }; set('B2', 'Q1 planning (example)'); set('B4', '10:00'); set('B5', '11:00'); set('B6', 'Room 4 / Google Meet'); sheet.getRange(11, 1, 3, 2).setValues([['Ann Lee', 'ann@example.com'], ['Bob Ray', 'bob@example.com'], ['Cy Park', 'cy@example.com']]); sheet.getRange(19, 2, 2, 3).setValues([['Budget review', '20 min', 'Ann'], ['Hiring plan', '15 min', 'Bob']]); sheet.getRange(25, 1, 1, 3).setValues([['Budget', 'Approved with a 5% buffer', 'Finance confirms by Friday']]); sheet.getRange(32, 1, 1, 2).setValues([['Hire two engineers', 'The roadmap needs more capacity']]); sheet.getRange(38, 1, 2, 3).setValues([['Post the job ads', 'Bob', '2026-12-10'], ['Update the roadmap', 'Ann', '2026-12-15']]); })()"
+      }
+    ]
+  }
+}

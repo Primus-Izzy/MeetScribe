@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>MeetScribe Help</title>
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <div class="help">
+    <h2>1. Create a meeting sheet</h2>
+    <p>Choose <b>Extensions &gt; MeetScribe &gt; New Meeting Sheet</b> (or <b>New Meeting Sheet</b> on the sidebar's Setup tab). MeetScribe adds a sheet named after today's date with these sections: Meeting Information, Attendees, Agenda Items, Discussion Points, Decisions Made, Action Items and Next Meeting. Your other sheets are never changed.</p>
+    <p>Fill it in during or after the meeting. Add rows inside a section when you need more; keep the section titles in column A, because MeetScribe finds the sections by their titles.</p>
+
+    <h2>2. Import details from Google Calendar (optional)</h2>
+    <p>On the <b>Calendar</b> tab, pick the meeting's date and click <b>Find Events</b>. Select the event and click <b>Apply to Meeting Sheet</b>: the title, date, start and end time, location and guests are written into the selected meeting sheet. If the event description contains a line such as <code>Agenda: Budget, Hiring, Roadmap</code> (or an "Agenda" line followed by a list), the topics are added as agenda items. Guests already listed are not added twice.</p>
+
+    <h2>3. Generate the minutes</h2>
+    <p>On the <b>Generate</b> tab, check the preview and click <b>Generate Meeting Minutes</b>. MeetScribe creates a Google Docs document in your Google Drive with headings, lists and an action item table. <b>Open Document</b> opens it, and <b>Share with Attendees</b> gives every attendee with an email address view access.</p>
+
+    <h2>4. Email the minutes</h2>
+    <p>On the <b>Email</b> tab, check the subject and the recipients (attendees whose email address is missing or invalid are shown). Leave the body empty for a standard message that lists the decisions, action items and the next meeting. Choose to attach the minutes as a PDF and/or share the document, then click <b>Send Meeting Minutes</b>. One email goes to all attendees, from your account. If the meeting sheet changed since the last document was generated, a new document is generated first.</p>
+
+    <h2>5. Track action items</h2>
+    <p>On the <b>Actions</b> tab, <b>Extract Action Items</b> copies the meeting's action items to the <b>Action Items</b> sheet with an ID, owner, due date, priority and status. Running it again only adds new items. The tab lists the open items (overdue first) and lets you change their status; you can also edit the Action Items sheet directly.</p>
+
+    <h2>Settings</h2>
+    <p>The <b>Settings</b> tab sets the default email subject (<code>{meetingTitle}</code>, <code>{meetingDate}</code> and <code>{documentUrl}</code> are filled in), whether the PDF is attached and the document shared by default, and whether the minutes are emailed automatically after they are generated.</p>
+
+    <h2>Privacy</h2>
+    <p>Meeting data stays in your spreadsheet and your Google account. MeetScribe only reads your calendar when you look for an event, creates documents in your Drive when you generate minutes, and sends email from your account only when you click Send (or turn on automatic email). No data is sent to any service outside Google.</p>
+
+    <div class="btn-group" style="margin-top: 16px;">
+      <button class="btn btn-primary" onclick="closeHelp()">Close</button>
+    </div>
+  </div>
+  <script>
+    function closeHelp() {
+      google.script.host.close();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeetScribe: Meeting minutes from Google Sheets to Docs, emailed with tracked action items</title>
+<meta name="description" content="Capture meetings in a structured sheet, generate the minutes as a Google Doc, email them to attendees, import details from Google Calendar and track action items.">
+<link rel="icon" href="assets/icon-128.png">
+<style>:root{--accent:hsl(165 65% 42%);--bg:#ffffff;--fg:#1d2330;--muted:#5b6475;--card:#f5f7fa;--line:#e3e7ee;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#11141a;--fg:#e8ebf1;--muted:#a3abba;--card:#1a1f28;--line:#2a313d;--code:#232a35}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+a{color:var(--accent)}@media (prefers-color-scheme:dark){a{color:color-mix(in srgb,var(--accent) 55%,#fff)}}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header.top{border-bottom:1px solid var(--line)}header.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
+header.top a.home{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font-weight:600}
+header.top nav{margin-left:auto;display:flex;gap:18px;font-size:15px}header.top nav a{color:var(--muted);text-decoration:none}
+.hero{display:grid;grid-template-columns:1fr;gap:28px;padding:48px 0 24px}
+@media(min-width:820px){.hero{grid-template-columns:1.05fr .95fr;align-items:center}}
+.hero h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:12px 0}.hero p.lead{font-size:19px;color:var(--muted);margin:0 0 22px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--fg);background:var(--card)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn[aria-disabled=true]{opacity:.7;cursor:default}
+.shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}.shot img{display:block;width:100%;height:auto}
+section{padding:28px 0;border-top:1px solid var(--line)}section h2{font-size:24px;margin:0 0 14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+code{background:var(--code);padding:2px 6px;border-radius:6px;font-size:.85em;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:26px 0 40px}
+.legal h1{font-size:34px;margin:36px 0 6px}.legal h2{font-size:21px;margin-top:30px}.legal p.meta{color:var(--muted)}
+.cat{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:8px 0 40px}
+.cat a.item{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);text-decoration:none}
+.cat a.item:hover{border-color:var(--accent)}.cat .item p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--code);color:var(--muted)}</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="home" href="./"><img src="assets/icon-128.png" width="32" height="32" alt="">MeetScribe</a>
+<nav><a href="./#features">Features</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/Primus-Izzy/MeetScribe">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<div class="hero">
+  <div>
+    <img src="assets/icon-128.png" width="72" height="72" alt="">
+    <h1>MeetScribe</h1>
+    <p class="lead">Meeting minutes from Google Sheets to Docs, emailed with tracked action items</p>
+    <div class="btns"><span class="btn primary" aria-disabled="true">Google Workspace Marketplace: coming soon</span><a class="btn" href="https://github.com/Primus-Izzy/MeetScribe">View source on GitHub</a></div>
+  </div>
+  <div class="shot"><img src="assets/screenshot-1.png" width="1280" height="800" alt="MeetScribe sidebar in a spreadsheet"></div>
+</div>
+<section><p>MeetScribe turns Google Sheets into a simple meeting notebook. Each meeting gets its own sheet with sections for the meeting details, attendees, agenda, discussion points, decisions, action items and the next meeting, with dropdowns for meeting type, priority and status.</p><p>With one click MeetScribe creates the minutes as a Google Doc: a title with the date, time and location, a heading per section, bulleted attendees, numbered agenda items and decisions, and an action item table. Empty sections are left out.</p><p>Send the minutes to everyone in one email from your own account, with the document attached as a PDF and/or shared with the attendees. Write your own message or use the standard one, which lists the decisions, action items and the next meeting. Invalid addresses are flagged before anything is sent, and the latest document is reused until the meeting sheet changes.</p><p>Import a meeting from Google Calendar by picking the day and the event: the title, date, times, location and guests are filled in, plus agenda topics from the event description.</p><p>Action items are copied to a tracking sheet with readable IDs, owners, due dates, priority and status. The sidebar shows what is open and overdue and lets you update the status. Everything stays in your spreadsheet and your Google account.</p></section>
+<section id="features"><h2>Features</h2><div class="grid"><div class="card">Meeting sheet template with sections for details, attendees, agenda, discussion, decisions, action items and next meeting</div><div class="card">Minutes generated as a formatted Google Doc with headings, lists and an action item table</div><div class="card">One email to all attendees with the minutes as a PDF and/or a shared Google Doc</div><div class="card">Email subject and body placeholders and a standard summary message</div><div class="card">Import meeting details and guests from Google Calendar</div><div class="card">Agenda topics taken from the calendar event description</div><div class="card">Action item tracker with IDs, due dates, priority, status and overdue detection</div><div class="card">Status updates from the sidebar</div><div class="card">Meeting log of generated, shared and emailed minutes</div><div class="card">Never changes your existing sheets</div></div></section>
+<section id="how"><h2>How to use</h2><ol class="steps"><li>Open Extensions &gt; MeetScribe &gt; New Meeting Sheet and fill in the meeting.</li><li>Optionally open Calendar Integration, pick the day and event, and click Apply to Meeting Sheet.</li><li>Open Generate Minutes and click Generate Meeting Minutes to create the Google Doc.</li><li>Open Email Minutes, check the recipients and options, and click Send Meeting Minutes.</li><li>Open Track Action Items and click Extract Action Items, then update statuses from the list.</li><li>Set the default email subject and options in Settings.</li></ol></section>
+<section id="install"><h2>Install</h2>
+<p>MeetScribe is being reviewed for the Google Workspace Marketplace. Until then you can install it from source: the <a href="https://github.com/Primus-Izzy/MeetScribe#install">README</a> explains how, with or without developer tools.</p></section>
+<section id="permissions"><h2>Permissions</h2>
+<table><thead><tr><th>Google shows</th><th>Why MeetScribe needs it</th></tr></thead><tbody>
+<tr><td>See, edit, share, and permanently delete all the calendars you can access<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>calendar</code></td><td>Reads the events of the user&#39;s default calendar on the day they choose, so a meeting&#39;s title, time, location, guests and agenda can be imported. MeetScribe never creates, changes or deletes events.</td></tr>
+<tr><td>See, edit, create, and delete your Google Docs documents<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>documents</code></td><td>Creates the meeting minutes as a Google Doc, exports it as a PDF to attach to the email, and gives the attendees view access when the user asks.</td></tr>
+<tr><td>Display and run third-party web content in prompts and sidebars inside Google applications<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>script.<wbr>container.<wbr>ui</code></td><td>Shows the MeetScribe menu, the sidebar and the Help dialog inside Google Sheets.</td></tr>
+<tr><td>Send email as you<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>script.<wbr>send_mail</code></td><td>Sends the minutes email to the attendee addresses in the meeting sheet, from the user&#39;s account, when the user clicks Send (or after generating, if the user turned that on). It cannot read the user&#39;s mail.</td></tr>
+<tr><td>View and manage the spreadsheet you use the add-on in<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>spreadsheets.<wbr>currentonly</code></td><td>Creates meeting sheets, reads the meeting data and keeps the Action Items and Meeting Log sheets. Only the spreadsheet in which the add-on is used.</td></tr>
+</tbody></table>
+<p>Read the <a href="privacy.html">privacy policy</a> for what happens to your data.</p></section>
+<section id="support"><h2>Support</h2><p>Questions, bugs and feature requests: <a href="https://github.com/Primus-Izzy/MeetScribe/issues">open an issue on GitHub</a>. Contributions are welcome.</p></section>
+</main>
+<footer><div class="wrap">
+MeetScribe is open source under the MIT License. Not affiliated with or endorsed by Google. Google Sheets and Google Workspace are trademarks of Google LLC.
+<br><a href="https://primus-izzy.github.io/">All add-ons</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a> · <a href="https://github.com/Primus-Izzy/MeetScribe/issues">Support</a>
+</div></footer>
+</body>
+</html>
