@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html>
 <head>
     <base target="_top">
@@ -237,7 +237,7 @@
         <!-- Calendar Tab -->
         <div id="calendar-tab" class="tab-content">
             <div class="form-group">
-                <label class="form-label">Google Calendar Event ID:</label>
+                <label class="form-label" for="calendar-event-id">Google Calendar Event ID:</label>
                 <input type="text" class="form-input" id="calendar-event-id" placeholder="Enter event ID from calendar URL">
                 <div class="help-text">Copy the event ID from your Google Calendar event URL</div>
             </div>
@@ -261,7 +261,7 @@
                 </div>
 
                 <div class="form-group">
-                    <button class="btn btn-success btn-full" onclick="applyCalendarImport()">
+                    <button class="btn btn-success btn-full" id="apply-calendar-btn" onclick="applyCalendarImport()">
                         <i class="material-icons">check</i>
                         Apply to Meeting Template
                     </button>
@@ -279,13 +279,13 @@
         <!-- Email Tab -->
         <div id="email-tab" class="tab-content">
             <div class="form-group">
-                <label class="form-label">Email Subject:</label>
+                <label class="form-label" for="email-subject">Email Subject:</label>
                 <input type="text" class="form-input" id="email-subject" placeholder="Meeting Minutes: {meetingTitle} - {meetingDate}">
                 <div class="help-text">Use {meetingTitle} and {meetingDate} for dynamic content</div>
             </div>
 
             <div class="form-group">
-                <label class="form-label">Email Body:</label>
+                <label class="form-label" for="email-body">Email Body:</label>
                 <textarea class="form-textarea" id="email-body" placeholder="Dear Team,&#10;&#10;Please find attached the meeting minutes..."></textarea>
             </div>
 
@@ -321,21 +321,21 @@
         <!-- Settings Tab -->
         <div id="settings-tab" class="tab-content">
             <div class="form-group">
-                <label class="form-label">Default Email Subject Template:</label>
+                <label class="form-label" for="default-email-subject">Default Email Subject Template:</label>
                 <input type="text" class="form-input" id="default-email-subject" placeholder="Meeting Minutes: {meetingTitle} - {meetingDate}">
             </div>
 
             <div class="form-group">
-                <label class="form-label">Document Template Style:</label>
+                <label class="form-label" for="document-template">Document Template Style:</label>
                 <select class="form-select" id="document-template">
                     <option value="default">Default Professional</option>
                     <option value="minimal">Minimal Clean</option>
-                    <option value="detailed">Detailed Comprehensive</option>
+                    <option value="detailed">Detailed Complete</option>
                 </select>
             </div>
 
             <div class="form-group">
-                <label class="form-label">Timezone:</label>
+                <label class="form-label" for="timezone">Timezone:</label>
                 <select class="form-select" id="timezone">
                     <option value="America/New_York">Eastern Time</option>
                     <option value="America/Chicago">Central Time</option>
@@ -383,6 +383,8 @@
         let generatedDocumentId = '';
         let calendarImportData = null;
 
+        function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
         function switchTab(tabName) {
             document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
@@ -410,6 +412,9 @@
                         showMessage(result.message, 'success');
                         updateTemplateStatus('ready');
                         document.getElementById('template-guide').classList.remove('hidden');
+                    } else if (result.cancelled) {
+                        showMessage(result.message, 'error');
+                        updateTemplateStatus('ready');
                     } else {
                         showMessage('Template setup failed: ' + result.error, 'error');
                         updateTemplateStatus('needed');
@@ -465,19 +470,19 @@
             let previewHtml = '';
             
             if (data.meetingInfo['Meeting Title']) {
-                previewHtml += `<div class="meeting-detail"><strong>Title:</strong> ${data.meetingInfo['Meeting Title']}</div>`;
+                previewHtml += `<div class="meeting-detail"><strong>Title:</strong> ${escapeHtml(data.meetingInfo['Meeting Title'])}</div>`;
             }
             if (data.meetingInfo['Date']) {
-                previewHtml += `<div class="meeting-detail"><strong>Date:</strong> ${data.meetingInfo['Date']}</div>`;
+                previewHtml += `<div class="meeting-detail"><strong>Date:</strong> ${escapeHtml(data.meetingInfo['Date'])}</div>`;
             }
             if (data.attendees.length > 0) {
-                previewHtml += `<div class="meeting-detail"><strong>Attendees:</strong> ${data.attendees.length} people</div>`;
+                previewHtml += `<div class="meeting-detail"><strong>Attendees:</strong> ${escapeHtml(data.attendees.length)} people</div>`;
             }
             if (data.agendaItems.length > 0) {
-                previewHtml += `<div class="meeting-detail"><strong>Agenda Items:</strong> ${data.agendaItems.length} topics</div>`;
+                previewHtml += `<div class="meeting-detail"><strong>Agenda Items:</strong> ${escapeHtml(data.agendaItems.length)} topics</div>`;
             }
             if (data.actionItems.length > 0) {
-                previewHtml += `<div class="meeting-detail"><strong>Action Items:</strong> ${data.actionItems.length} tasks</div>`;
+                previewHtml += `<div class="meeting-detail"><strong>Action Items:</strong> ${escapeHtml(data.actionItems.length)} tasks</div>`;
             }
             
             previewDiv.innerHTML = previewHtml || 'Fill in your meeting template to see preview';
@@ -583,7 +588,7 @@
             Object.keys(summary.byPriority).forEach(priority => {
                 const count = summary.byPriority[priority];
                 priorityHtml += `<div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                    <span>${priority}</span><span><strong>${count}</strong></span></div>`;
+                    <span>${escapeHtml(priority)}</span><span><strong>${escapeHtml(count)}</strong></span></div>`;
             });
             priorityDiv.innerHTML = priorityHtml;
 
@@ -592,7 +597,7 @@
             Object.keys(summary.byAssignee).forEach(assignee => {
                 const count = summary.byAssignee[assignee];
                 assigneeHtml += `<div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                    <span>${assignee}</span><span><strong>${count}</strong></span></div>`;
+                    <span>${escapeHtml(assignee)}</span><span><strong>${escapeHtml(count)}</strong></span></div>`;
             });
             assigneeDiv.innerHTML = assigneeHtml;
         }
@@ -632,9 +637,32 @@
                 showMessage('No calendar data to apply', 'error');
                 return;
             }
-            
-            showMessage('Calendar data would be applied to your meeting template', 'success');
-            switchTab('setup');
+
+            const eventId = document.getElementById('calendar-event-id').value.trim();
+            if (!eventId) {
+                showMessage('Please enter a calendar event ID', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('apply-calendar-btn');
+            if (btn) btn.disabled = true;
+
+            google.script.run
+                .withSuccessHandler((result) => {
+                    if (btn) btn.disabled = false;
+                    if (result.success) {
+                        showMessage(result.message, 'success');
+                        switchTab('setup');
+                        checkTemplateStatus();
+                    } else {
+                        showMessage('Failed to apply calendar data: ' + result.error, 'error');
+                    }
+                })
+                .withFailureHandler((error) => {
+                    if (btn) btn.disabled = false;
+                    onError(error);
+                })
+                .applyCalendarImport(eventId);
         }
 
         function loadEmailRecipients() {
@@ -644,7 +672,7 @@
                 
                 currentMeetingData.attendees.forEach(attendee => {
                     recipientsHtml += `<div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-                        <span>${attendee.name}</span><span>${attendee.email}</span></div>`;
+                        <span>${escapeHtml(attendee.name)}</span><span>${escapeHtml(attendee.email)}</span></div>`;
                 });
                 
                 recipientsDiv.innerHTML = recipientsHtml || '<div class="loading">No attendees found in meeting data</div>';
@@ -748,7 +776,7 @@
         }
 
         function showMessage(message, type) {
-            document.getElementById('status-message').innerHTML = `<div class="${type}">${message}</div>`;
+            document.getElementById('status-message').innerHTML = `<div class="${type}">${escapeHtml(message)}</div>`;
             setTimeout(() => document.getElementById('status-message').innerHTML = '', 5000);
         }
 

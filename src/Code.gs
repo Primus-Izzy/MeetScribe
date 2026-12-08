@@ -16,7 +16,7 @@ function onInstall(e) {
 
 function onOpen(e) {
   const ui = SpreadsheetApp.getUi();
-  ui.createMenu('📝 MeetScribe')
+  ui.createAddonMenu()
     .addItem('📊 Open Dashboard', 'showSidebar')
     .addSeparator()
     .addItem('📝 Generate Minutes', 'generateMinutesDialog')
@@ -75,8 +75,14 @@ function showHelp() {
  */
 function setupMeetingTemplate() {
   try {
+    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = SpreadsheetApp.getActiveSheet();
-    
+
+    const confirmation = confirmDestructiveSetup_(spreadsheet, [sheet.getName()]);
+    if (!confirmation.proceed) {
+      return { success: false, cancelled: true, error: confirmation.message, message: confirmation.message };
+    }
+
     const templateData = [
       ['Meeting Information', ''],
       ['Meeting Title:', ''],
@@ -124,8 +130,20 @@ function setupMeetingTemplate() {
     
     sheet.clear();
     
-    const range = sheet.getRange(1, 1, templateData.length, 4);
-    range.setValues(templateData);
+    // The rows above are ragged (2 to 5 cells) because each section has its own
+    // shape. setValues requires every row to match the range width exactly, so
+    // pad to the widest row — 5, which is what the Action Items section and the
+    // A32:E32 merge below both assume. Writing a fixed width of 4 threw on every
+    // run, after sheet.clear() had already emptied the sheet.
+    const templateWidth = templateData.reduce((max, row) => Math.max(max, row.length), 0);
+    const paddedData = templateData.map(row => {
+      const padded = row.slice();
+      while (padded.length < templateWidth) padded.push('');
+      return padded;
+    });
+
+    const range = sheet.getRange(1, 1, paddedData.length, templateWidth);
+    range.setValues(paddedData);
     
     sheet.getRange('A1:B1').merge().setBackground('#4285f4').setFontColor('white').setFontWeight('bold');
     sheet.getRange('A9:B9').merge().setBackground('#34a853').setFontColor('white').setFontWeight('bold');
@@ -135,8 +153,8 @@ function setupMeetingTemplate() {
     sheet.getRange('A32:E32').merge().setBackground('#607d8b').setFontColor('white').setFontWeight('bold');
     sheet.getRange('A39:B39').merge().setBackground('#795548').setFontColor('white').setFontWeight('bold');
     
-    sheet.setColumnWidths(1, 4, 150);
-    sheet.autoResizeColumns(1, 4);
+    sheet.setColumnWidths(1, templateWidth, 150);
+    sheet.autoResizeColumns(1, templateWidth);
     
     return {
       success: true,
@@ -534,17 +552,22 @@ function emailMeetingMinutes(config) {
     }
     
     try {
+      // getBlob() on a native Google Doc fails; export as PDF instead.
+      const minutesPdf = DriveApp.getFileById(documentResult.documentId)
+        .getAs(MimeType.PDF)
+        .setName(`${meetingTitle} - Minutes.pdf`);
+
       emailList.forEach(email => {
         GmailApp.sendEmail(
           email,
           subject,
           bodyText,
           {
-            attachments: [DriveApp.getFileById(documentResult.documentId)]
+            attachments: [minutesPdf]
           }
         );
       });
-      
+
       logMeetingAction('Minutes Emailed', `Meeting minutes sent to ${emailList.length} attendees`);
       
       return {
@@ -621,6 +644,152 @@ function importFromCalendar(eventId) {
     
   } catch (error) {
     console.error('Error importing from calendar:', error);
+    return { success: false, error: error.toString() };
+  }
+}
+
+/**
+ * Section labels used by the meeting template. Section positions are located by
+ * label rather than by fixed row number so user edits do not silently misplace data.
+ */
+const MEETING_SECTION_LABELS_ = [
+  'Meeting Information', 'Attendees', 'Agenda Items',
+  'Discussion Points', 'Decisions Made', 'Action Items', 'Next Meeting'
+];
+
+/**
+ * Maps section label -> 0-based row index of its header row.
+ */
+function findMeetingSections_(data) {
+  const sections = {};
+  for (let i = 0; i < data.length; i++) {
+    const label = data[i][0] ? data[i][0].toString().trim() : '';
+    if (MEETING_SECTION_LABELS_.indexOf(label) !== -1 && sections[label] === undefined) {
+      sections[label] = i;
+    }
+  }
+  return sections;
+}
+
+/**
+ * 0-based row index of the next section header at or after fromIndex,
+ * or data.length when there is none.
+ */
+function nextMeetingSectionIndex_(data, fromIndex) {
+  for (let i = fromIndex; i < data.length; i++) {
+    const label = data[i][0] ? data[i][0].toString().trim() : '';
+    if (MEETING_SECTION_LABELS_.indexOf(label) !== -1) return i;
+  }
+  return data.length;
+}
+
+/**
+ * 0-based index of the first data row of a section, skipping the column-header
+ * row (e.g. Name/Email) when one is present.
+ */
+function meetingSectionDataStart_(data, headerIndex, columnHeaderFirstCell) {
+  const nextRow = data[headerIndex + 1];
+  const firstCell = nextRow && nextRow[0] ? nextRow[0].toString().trim() : '';
+  return firstCell === columnHeaderFirstCell ? headerIndex + 2 : headerIndex + 1;
+}
+
+/**
+ * Imports a calendar event and writes it into the meeting template on the
+ * active sheet. The event is re-read from Calendar server-side rather than
+ * trusting values held in the sidebar.
+ */
+function applyCalendarImport(eventId) {
+  try {
+    const imported = importFromCalendar(eventId);
+    if (!imported.success) {
+      return imported;
+    }
+
+    const sheet = SpreadsheetApp.getActiveSheet();
+    let data = sheet.getDataRange().getValues();
+    let sections = findMeetingSections_(data);
+
+    if (sections['Meeting Information'] === undefined || sections['Attendees'] === undefined) {
+      return {
+        success: false,
+        error: 'No meeting template found on this sheet. Run "Setup Meeting Template" first.'
+      };
+    }
+
+    // --- Meeting information: overwrite only the labels the event supplies ---
+    const infoStart = sections['Meeting Information'] + 1;
+    const infoEnd = nextMeetingSectionIndex_(data, infoStart);
+    const infoValues = [];
+    let infoChanged = false;
+
+    for (let i = infoStart; i < infoEnd; i++) {
+      const label = data[i][0] ? data[i][0].toString().replace(':', '').trim() : '';
+      const existing = data[i][1] === undefined ? '' : data[i][1];
+      if (label && imported.meetingInfo[label] !== undefined) {
+        infoValues.push([imported.meetingInfo[label]]);
+        infoChanged = true;
+      } else {
+        infoValues.push([existing]);
+      }
+    }
+
+    if (infoChanged && infoValues.length) {
+      sheet.getRange(infoStart + 1, 2, infoValues.length, 1).setValues(infoValues);
+    }
+
+    // --- Attendees: make room first, then write the block in one call ---
+    const attendees = imported.attendees || [];
+    if (attendees.length) {
+      const attendeeStart = meetingSectionDataStart_(data, sections['Attendees'], 'Name');
+      const attendeeEnd = nextMeetingSectionIndex_(data, sections['Attendees'] + 1);
+      const capacity = Math.max(0, attendeeEnd - attendeeStart);
+
+      if (attendees.length > capacity) {
+        sheet.insertRowsAfter(attendeeEnd, attendees.length - capacity);
+        data = sheet.getDataRange().getValues();
+        sections = findMeetingSections_(data);
+      }
+
+      const rows = attendees.map(a => [a.name || '', a.email || '']);
+      const start = meetingSectionDataStart_(data, sections['Attendees'], 'Name');
+      sheet.getRange(start + 1, 1, rows.length, 2).setValues(rows);
+    }
+
+    // --- Agenda items (only when the event description supplied any) ---
+    const agendaItems = imported.agendaItems || [];
+    if (agendaItems.length && sections['Agenda Items'] !== undefined) {
+      const agendaStart = meetingSectionDataStart_(data, sections['Agenda Items'], 'Item #');
+      const agendaEnd = nextMeetingSectionIndex_(data, sections['Agenda Items'] + 1);
+      const capacity = Math.max(0, agendaEnd - agendaStart);
+
+      if (agendaItems.length > capacity) {
+        sheet.insertRowsAfter(agendaEnd, agendaItems.length - capacity);
+        data = sheet.getDataRange().getValues();
+        sections = findMeetingSections_(data);
+      }
+
+      const rows = agendaItems.map((item, index) => [
+        (index + 1).toString(),
+        item.topic || '',
+        item.timeAllocated || '',
+        item.presenter || ''
+      ]);
+      const start = meetingSectionDataStart_(data, sections['Agenda Items'], 'Item #');
+      sheet.getRange(start + 1, 1, rows.length, 4).setValues(rows);
+    }
+
+    logMeetingAction('Calendar Import Applied',
+      `Imported "${imported.meetingInfo['Meeting Title'] || 'event'}" into the meeting template`);
+
+    return {
+      success: true,
+      attendeesWritten: attendees.length,
+      agendaItemsWritten: agendaItems.length,
+      message: `Applied calendar details: ${attendees.length} attendee(s), ${agendaItems.length} agenda item(s)`
+    };
+
+  } catch (error) {
+    console.error('Error applying calendar import:', error);
     return { success: false, error: error.toString() };
   }
 }
@@ -834,6 +1003,69 @@ function saveMeetScribeSettings(settings) {
 
 function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+/**
+ * Returns the spreadsheet UI, or null when there is no UI context
+ * (installable triggers, API executions). Callers must treat null as
+ * "cannot ask the user".
+ */
+function getUiSafe_() {
+  try {
+    return SpreadsheetApp.getUi();
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Guards setup routines that rebuild a sheet from scratch.
+ * Returns { proceed: boolean, message: string }. Setup is silent on a blank
+ * sheet (nothing to lose). When a sheet already holds content the user must
+ * confirm; without a UI context we never destroy content.
+ *
+ * A minutes sheet is free-form — it has no header row the way a record log
+ * does — so every populated row counts as the user's content, including row 1.
+ */
+function confirmDestructiveSetup_(spreadsheet, sheetNames) {
+  const populated = [];
+
+  sheetNames.forEach(function(name) {
+    const sheet = spreadsheet.getSheetByName(name);
+    if (!sheet) return;
+    const rows = sheet.getLastRow();
+    if (rows > 0) {
+      populated.push('• ' + name + ' — ' + rows + ' row' + (rows === 1 ? '' : 's'));
+    }
+  });
+
+  if (populated.length === 0) {
+    return { proceed: true, message: '' };
+  }
+
+  const ui = getUiSafe_();
+  if (!ui) {
+    return {
+      proceed: false,
+      message: 'Setup aborted: the sheet already contains content and there is ' +
+        'no UI available to confirm erasing it. Run Setup from the MeetScribe menu.'
+    };
+  }
+
+  const response = ui.alert(
+    'Existing content will be erased',
+    'Setting up the meeting template wipes the sheet and replaces it with a ' +
+    'blank template. The following content will be permanently erased:\n\n' +
+    populated.join('\n') +
+    '\n\nThis cannot be undone. Continue?',
+    ui.ButtonSet.YES_NO
+  );
+
+  if (response !== ui.Button.YES) {
+    return { proceed: false, message: 'Setup cancelled. No data was changed.' };
+  }
+
+  return { proceed: true, message: '' };
 }
 
 function getCurrentSheetInfo() {
